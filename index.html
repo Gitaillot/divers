@@ -44,7 +44,11 @@
 
   <h2>✅ Finalisés</h2>
   <ul id="finalises">
-    <li><span class="vide">Aucun pour l'instant.</span></li>
+    <li>
+      <a class="projet" href="Suivi des courses.html">Suivi des courses.html</a>
+      <span class="desc">— Suivi des courses</span>
+      <span id="derniere-Suivi des courses" class="jamais"></span>
+    </li>
   </ul>
 
   <h2>🚧 En travaux</h2>
@@ -108,6 +112,7 @@
     }
 
     // Ajoutez une ligne par programme :
+    afficherDerniere('Suivi des courses_derniere_utilisation', 'derniere-Suivi des courses');
     afficherDerniere('Couleurs_derniere_utilisation', 'derniere-Couleurs');
     afficherDerniere('Culture_Generale_derniere_utilisation', 'derniere-Culture_Generale');
     afficherDerniere('Figures_Chartistes_derniere_utilisation', 'derniere-Figures_Chartistes');
