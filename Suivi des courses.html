@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi des courses</title>
+<meta name="claude:search" content="Carnet de dépenses de courses à remplir à la voix ou au clavier depuis un téléphone. On dicte le commerce, le montant et une remarque, la date s'ajoute toute seule, et la liste avec son total se consulte et se vide depuis l'ordinateur. Ressemble à un petit journal de tickets de caisse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#15181b,#eef0f2);--soft:light-dark(#5c6670,#a3adb6);--line:light-dark(#e4e7ea,#2a2f34);--card:light-dark(#f4f5f6,#1b1f23);--acc:#e2462f;--accInk:#fff;--sup:light-dark(#1d3557,#9fc0ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,7vw,46px);font-weight:800}
+h2{font-size:22px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.tot{text-align:end}
+.tot b{display:block;font-family:Archivo,sans-serif;font-size:30px;line-height:1.1;color:var(--acc)}
+.tot span{color:var(--soft);font-size:14px}
+.saisie{background:var(--sup);color:#fff;border-radius:18px;padding:18px;display:grid;gap:14px}
+:root .saisie{--f:#ffffff1f}
+.saisie label{font-size:14px;font-weight:600;opacity:.9}
+.dict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+#mic{width:72px;height:72px;border-radius:50%;border:0;background:var(--acc);color:var(--accInk);cursor:pointer;display:grid;place-items:center}
+#mic svg{width:32px;height:32px}
+#mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #e2462f88}50%{box-shadow:0 0 0 12px #e2462f00}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:4px solid #fff}}
+#etat{font-size:14px;opacity:.9}
+textarea,input{font:16px/1.4 Inter,sans-serif;width:100%;border-radius:10px;border:1px solid #ffffff55;background:#ffffff1a;color:#fff;padding:11px 12px}
+textarea::placeholder,input::placeholder{color:#ffffffa0}
+textarea{resize:vertical;min-height:64px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.champs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.champs .full{grid-column:1/-1}
+.champs div{display:grid;gap:4px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button.b{min-height:44px;padding:0 18px;border-radius:10px;border:0;font:600 16px Inter,sans-serif;cursor:pointer}
+.prim{background:var(--acc);color:#fff;flex:1}
+.sec{background:#ffffff22;color:#fff}
+.ghost{background:var(--card);color:var(--ink)}
+.danger{background:transparent;color:var(--acc);border:1.5px solid var(--acc)!important}
+#msg{min-height:1.4em;font-size:14px;font-weight:500}
+section.liste{margin-top:28px}
+.lh{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.jour{margin:18px 0 4px;font-size:13px;font-weight:600;color:var(--soft);text-transform:none}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+li .t{font-weight:600;overflow-wrap:anywhere}
+li .r{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+li .h{color:var(--soft);font-size:13px}
+li .m{font-family:Archivo,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}
+.del{width:44px;height:44px;border-radius:10px;border:0;background:transparent;color:var(--soft);cursor:pointer;font-size:22px}
+.del:hover{color:var(--acc);background:var(--card)}
+.vide{color:var(--soft);padding:24px 0}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog p{margin:0 0 16px}
+#annuler{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px #0004;max-width:calc(100% - 32px)}
+#annuler.show{display:flex}
+#annuler button{min-height:40px;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:0 14px;font:600 15px Inter,sans-serif;cursor:pointer}
+@media(max-width:420px){.champs{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Mes courses</h1>
+    <div class="tot"><b id="total">0,00 €</b><span id="nb">aucune course</span></div>
+  </header>
+
+  <form class="saisie" id="form" autocomplete="off">
+    <div class="dict">
+      <button type="button" id="mic" aria-label="Dicter la course">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <div>
+        <label for="phrase">Dis ou tape ta course</label>
+        <div id="etat">Ex. « boulangerie 4,80 € pain et croissants »</div>
+      </div>
+    </div>
+    <textarea id="phrase" placeholder="boulangerie 4,80 euros pain et croissants"></textarea>
+    <div class="champs">
+      <div><label for="type">Course</label><input id="type" placeholder="Boulangerie" required></div>
+      <div><label for="montant">Montant (€)</label><input id="montant" inputmode="decimal" placeholder="4,80" required></div>
+      <div class="full"><label for="remarques">Remarques (facultatif)</label><input id="remarques" placeholder="pain et croissants"></div>
+    </div>
+    <div class="btns">
+      <button type="submit" class="b prim" id="enreg">Enregistrer</button>
+      <button type="button" class="b sec" id="effacer">Effacer</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </form>
+
+  <section class="liste">
+    <div class="lh">
+      <h2>Liste</h2>
+      <button type="button" class="b danger" id="vider">Vider la liste</button>
+    </div>
+    <div id="liste"><p class="vide">Chargement…</p></div>
+  </section>
+
+  <p class="note">Courses_v001 · La date et l'heure sont enregistrées automatiquement. Les données sont gardées en ligne et visibles sur tous tes appareils connectés à ton compte Claude.</p>
+</main>
+
+<dialog id="conf">
+  <p id="confTxt">Supprimer toutes les courses de la liste ?</p>
+  <div class="btns">
+    <button type="button" class="b ghost" id="confNon">Annuler</button>
+    <button type="button" class="b prim" id="confOui">Tout supprimer</button>
+  </div>
+</dialog>
+
+<div id="annuler" role="status"><span id="annTxt"></span><button type="button" id="annBtn">Annuler</button></div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const eur = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
+const fJour = new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fHeure = new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'});
+let db=null, col=null, rows=[], undo=null, undoT=null;
+
+const msg = (t,err) => { $('msg').textContent=t; $('msg').style.color = err ? '#ffd0c8' : ''; };
+
+/* ---------- Analyse de la phrase ---------- */
+const nombres = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60};
+function analyse(p){
+  let s = p.trim().replace(/\s+/g,' ');
+  if(!s) return null;
+  // mots-nombres simples -> chiffres (ex. « cinq euros »)
+  s = s.replace(/\b(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante)\b(?=\s*(€|euros?|eur\b))/gi, m => nombres[m.toLowerCase()]);
+  const C = '(?:€|euros?\\b|eur\\b)';
+  const essais = [
+    [new RegExp('(\\d+)\\s?[.,]\\s?(\\d{1,2})\\b(?:\\s*'+C+')?','i'), m => m[1]+'.'+m[2].padEnd(2,'0')],
+    [new RegExp('(\\d+)\\s*'+C+'(?:\\s*(?:et\\s+)?(\\d{1,2})\\b(?:\\s*(?:centimes?|cts?)\\b)?)?','i'), m => m[1]+'.'+(m[2]||'0').padEnd(2,'0')],
+    [/(\d+)/, m => m[1]]
+  ];
+  let montant = null, avant = s, apres = '';
+  for(const [re,f] of essais){
+    const m = s.match(re);
+    if(m){ montant = parseFloat(f(m)); avant = s.slice(0,m.index); apres = s.slice(m.index+m[0].length); break; }
+  }
+  const net = t => t.replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g,'')
+    .replace(/^(je suis allée?|je suis passée?|j'ai fait|j'ai payé|courses?)\s+/i,'')
+    .replace(/^((à la|à l'|au|aux|chez|le|la|les|l')\s*)+/i,'')
+    .replace(/\s+(pour|de|à|et|,)$/i,'');
+  const type = net(avant);
+  const rem = net(apres.replace(/^\s*(pour|avec|remarques?\s*:?|,)\s+/i,''));
+  return {type: type ? type[0].toUpperCase()+type.slice(1) : '', montant, rem};
+}
+function remplir(){
+  const r = analyse($('phrase').value);
+  if(!r) return;
+  if(r.type) $('type').value = r.type;
+  if(r.montant!=null) $('montant').value = r.montant.toFixed(2).replace('.',',');
+  $('remarques').value = r.rem;
+}
+$('phrase').addEventListener('input', remplir);
+
+/* ---------- Dictée ---------- */
+let dict=null, base='', ecoute=false;
+$('mic').addEventListener('click', () => {
+  if(!dict){
+    msg("La dictée n'est pas disponible ici : utilise le micro de ton clavier dans le champ ci-dessous.");
+    $('phrase').focus();
+    return;
+  }
+  if(ecoute){ dict.stop().catch(()=>{}); return; }
+  base = $('phrase').value ? $('phrase').value.trim()+' ' : '';
+  dict.start().catch(e => {
+    if(e && (e.code==='not_granted' || e.message==='not_granted' || e==='not_granted')){ dict=null; msg("Micro refusé : utilise la dictée de ton clavier."); }
+    else msg("Le micro n'a pas démarré, réessaie.", true);
+  });
+});
+(window.claude?.use?.('dictation') ?? Promise.resolve(null)).then(d => {
+  dict = d;
+  if(!d){ $('etat').textContent = "Touche le champ puis le micro de ton clavier pour dicter."; return; }
+  d.onPartial(({text}) => { $('phrase').value = base + text; remplir(); });
+  d.onFinal(({text}) => { base = base + text + ' '; $('phrase').value = base.trim(); remplir(); });
+  d.onState(({state}) => {
+    ecoute = state === 'listening';
+    $('mic').classList.toggle('on', ecoute);
+    $('mic').setAttribute('aria-label', ecoute ? 'Arrêter la dictée' : 'Dicter la course');
+    $('etat').textContent = ecoute ? "J'écoute… touche à nouveau pour arrêter." : 'Ex. « boulangerie 4,80 € pain et croissants »';
+  });
+}).catch(()=>{ $('etat').textContent = "Touche le champ puis le micro de ton clavier pour dicter."; });
+
+/* ---------- Base de données ---------- */
+function rendre(){
+  const tot = rows.reduce((a,r)=>a+(+r.montant||0),0);
+  $('total').textContent = eur.format(tot);
+  $('nb').textContent = rows.length ? rows.length + (rows.length>1?' courses':' course') : 'aucune course';
+  $('vider').disabled = !rows.length;
+  if(!rows.length){ $('liste').innerHTML = '<p class="vide">Aucune course enregistrée.</p>'; return; }
+  const frag = document.createDocumentFragment();
+  let jour = '', ul = null;
+  for(const r of rows){
+    const d = new Date(r.ts);
+    const j = fJour.format(d);
+    if(j!==jour){
+      jour=j;
+      const h=document.createElement('div'); h.className='jour'; h.textContent=j[0].toUpperCase()+j.slice(1); frag.append(h);
+      ul=document.createElement('ul'); frag.append(ul);
+    }
+    const li=document.createElement('li');
+    const g=document.createElement('div');
+    const t=document.createElement('div'); t.className='t'; t.textContent=r.type;
+    const h=document.createElement('div'); h.className='h'; h.textContent=fHeure.format(d);
+    g.append(t);
+    if(r.remarques){ const x=document.createElement('div'); x.className='r'; x.textContent=r.remarques; g.append(x); }
+    g.append(h);
+    const m=document.createElement('div'); m.className='m'; m.textContent=eur.format(+r.montant||0);
+    const b=document.createElement('button'); b.type='button'; b.className='del'; b.textContent='×';
+    b.setAttribute('aria-label','Supprimer '+r.type); b.addEventListener('click',()=>suppr([r]));
+    li.append(g,m,b); ul.append(li);
+  }
+  $('liste').replaceChildren(frag);
+}
+
+async function suppr(liste){
+  if(!col) return;
+  try{
+    for(const r of liste) await col.doc(r.id).delete();
+    undo = liste;
+    $('annTxt').textContent = liste.length>1 ? liste.length+' courses supprimées' : 'Course supprimée';
+    $('annuler').classList.add('show');
+    clearTimeout(undoT); undoT=setTimeout(()=>$('annuler').classList.remove('show'),8000);
+  }catch(e){ msg('Suppression impossible : '+(e.message||e), true); }
+}
+$('annBtn').addEventListener('click', async () => {
+  $('annuler').classList.remove('show');
+  if(!undo||!col) return;
+  const l=undo; undo=null;
+  for(const r of l){ const {id,...d}=r; try{ await col.doc(id).set(d); }catch(e){} }
+});
+
+$('vider').addEventListener('click', () => {
+  $('confTxt').textContent = 'Supprimer les '+rows.length+' courses de la liste ('+eur.format(rows.reduce((a,r)=>a+(+r.montant||0),0))+') ?';
+  $('conf').showModal();
+});
+$('confNon').addEventListener('click', () => $('conf').close());
+$('confOui').addEventListener('click', () => { $('conf').close(); suppr(rows.slice()); });
+
+$('effacer').addEventListener('click', () => { for(const i of ['phrase','type','montant','remarques']) $(i).value=''; msg(''); });
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const type=$('type').value.trim(), mt=parseFloat($('montant').value.replace(/\s|€/g,'').replace(',','.'));
+  if(!type){ msg('Indique la nature de la course.', true); return; }
+  if(!isFinite(mt)){ msg('Indique un montant valide.', true); return; }
+  if(!col){ msg("Pas de connexion à la base : la course n'est pas enregistrée.", true); return; }
+  if(ecoute && dict) await dict.stop().catch(()=>{});
+  $('enreg').disabled=true;
+  try{
+    await col.add({type, montant:Math.round(mt*100)/100, remarques:$('remarques').value.trim(), ts:Date.now()});
+    for(const i of ['phrase','type','montant','remarques']) $(i).value='';
+    msg('Enregistré : '+type+', '+eur.format(mt)+'.');
+  }catch(err){ msg("Échec de l'enregistrement : "+(err.message||err), true); }
+  $('enreg').disabled=false;
+});
+
+const tm = setTimeout(()=>{ if(!col) $('liste').innerHTML='<p class="vide">La liste ne se charge pas. Vérifie que tu es connecté à ton compte Claude.</p>'; },10000);
+(window.claude?.use?.('db') ?? Promise.resolve(null)).then(d => {
+  if(!d){ clearTimeout(tm); $('liste').innerHTML='<p class="vide">Base de données indisponible ici. Ouvre la page connecté à ton compte Claude.</p>'; return; }
+  db=d; col=db.collection('courses');
+  col.orderBy('ts','desc').onSnapshot(snap => {
+    clearTimeout(tm);
+    rows = snap.docs.map(x => ({id:x.id, ...x.data()}));
+    rendre();
+  }, err => { clearTimeout(tm); $('liste').innerHTML=''; const p=document.createElement('p'); p.className='vide'; p.textContent='Erreur de chargement : '+(err.message||err); $('liste').append(p); });
+});
+
+addEventListener('claude:export', e => e.detail.setRows('#liste', rows.map(r => ({Date:new Date(r.ts).toLocaleString('fr-FR'), Course:r.type, Montant:eur.format(+r.montant||0), Remarques:r.remarques||''}))));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
